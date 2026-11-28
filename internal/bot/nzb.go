@@ -16,9 +16,9 @@ import (
 	"github.com/gotd/td/tg"
 	"github.com/gotd/td/tgerr"
 
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/crypt"
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/nzbget"
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/util"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/crypt"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/nzbget"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/util"
 )
 
 // statusPollInterval is how often a live /status message is refreshed.
@@ -365,7 +365,7 @@ func (b *Bot) appendResult(c *Ctx, resultID, site string) (name string, rejected
 // appendInternal hands the result to NZBHydra's downloader integration, then
 // finds the NZBID NZBGet assigned to it.
 func (b *Bot) appendInternal(ctx context.Context, resultID, apiURL string) (int64, error) {
-	ok, err := b.idx.AddInternal(ctx, resultID, apiURL, b.cfg.DownloaderName)
+	ok, err := b.idx.AddInternal(ctx, resultID, apiURL, b.cfg.NZBHydraDownloaderName)
 	if err != nil {
 		return 0, err
 	}
@@ -723,8 +723,8 @@ func otherStats(group nzbget.Group, health string) string {
 	return withHealth(stats, health)
 }
 
-// handleCancel removes downloads the requester owns, or any download when an
-// admin asks.
+// handleCancel removes downloads the requester owns, or any download when the
+// owner asks.
 func (b *Bot) handleCancel(c *Ctx) error {
 	if c.args == "" {
 		_, err := c.Reply("Invalid ID")
@@ -748,7 +748,7 @@ func (b *Bot) handleCancel(c *Ctx) error {
 		return err
 	}
 
-	isAdmin := b.isAdmin(c.userID)
+	isOwner := b.isOwner(c.userID)
 	seen := map[int64]bool{}
 	var ids []int64
 	for _, id := range requested {
@@ -756,7 +756,7 @@ func (b *Bot) handleCancel(c *Ctx) error {
 			continue
 		}
 		seen[id] = true
-		if owner, ok := b.taskOwner(id); isAdmin || (ok && owner == c.userID) {
+		if owner, ok := b.taskOwner(id); isOwner || (ok && owner == c.userID) {
 			ids = append(ids, id)
 		}
 	}

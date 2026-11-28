@@ -3,6 +3,7 @@ package bot
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"time"
 
@@ -11,7 +12,7 @@ import (
 	"github.com/shirou/gopsutil/v4/disk"
 	"github.com/shirou/gopsutil/v4/mem"
 
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/util"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/util"
 )
 
 // startTime is when the process came up, for the /server uptime line.
@@ -67,15 +68,18 @@ func percent(value float64) string {
 	return strconv.FormatFloat(value, 'f', 1, 64)
 }
 
+// LogFilePath is the log the /logs command uploads.
+const LogFilePath = "logs/nzbgetbot.log"
+
 // handleLogs uploads the bot's log file.
 func (b *Bot) handleLogs(c *Ctx) error {
-	upload, err := b.uploader.FromPath(c.ctx, b.cfg.LogFile)
+	upload, err := b.uploader.FromPath(c.ctx, LogFilePath)
 	if err != nil {
 		return err
 	}
 	_, err = b.sender.Reply(c.ents, c.upd).Media(c.ctx,
 		message.UploadedDocument(upload).
-			Filename(filepath.Base(b.cfg.LogFile)).
+			Filename(filepath.Base(LogFilePath)).
 			MIME("text/plain").
 			ForceFile(true))
 	return err
@@ -121,7 +125,7 @@ func (b *Bot) handleAuth(c *Ctx) error {
 
 	var text string
 	switch {
-	case b.isAdmin(target), b.chatAuthorized(target):
+	case b.isOwner(target), b.chatAuthorized(target):
 		text = "Already authorized!"
 	default:
 		b.mu.Lock()
@@ -148,8 +152,11 @@ func (b *Bot) handleUnauth(c *Ctx) error {
 
 	var text string
 	switch {
-	case b.isAdmin(target):
+	case b.isOwner(target):
 		text = "Bot admin!"
+	// An .env entry would come back on the next start, so say where it lives.
+	case slices.Contains(b.cfg.AuthorizedChatIDs, target):
+		text = "Authorized in .env, remove it there"
 	case !b.chatAuthorized(target):
 		text = "Already unauthorized!"
 	default:

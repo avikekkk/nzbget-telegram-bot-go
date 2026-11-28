@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/config"
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/nzbget"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/config"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/nzbget"
 )
 
 // liveBot builds a bot wired to the real NZBGet and NZBHydra, without a
@@ -18,8 +18,8 @@ import (
 func liveBot(t *testing.T) *Bot {
 	t.Helper()
 
-	if os.Getenv("NZBGET_BASE") == "" {
-		t.Skip("NZBGET_BASE not set")
+	if os.Getenv("NZBGET_URL") == "" {
+		t.Skip("NZBGET_URL not set")
 	}
 	cfg, err := config.Load()
 	if err != nil {
@@ -30,7 +30,7 @@ func liveBot(t *testing.T) *Bot {
 	}
 
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	return New(cfg, logger, nil, nzbget.New(cfg.NZBGetBase))
+	return New(cfg, logger, nil, nzbget.New(cfg.NZBGetURL))
 }
 
 // TestLiveSearch runs a real NZBHydra search and checks that every result can

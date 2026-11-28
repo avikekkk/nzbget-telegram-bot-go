@@ -1,31 +1,22 @@
-# Secrets and runtime config -- never commit these
+# Secrets. Keep .env.example committed, never the real .env.
 .env
-config.env
 *.env
-!*.env.example
+!.env.example
 
-# Session file (contains a live login)
-session.json
-
-# Compiled binaries
+# Build output
 /bin/
 
-# Runtime data: DATA_DIR defaults to the working directory
-*.db
-*.db-journal
-*.sqlite
-*.sqlite3
+# Runtime state: logs and the SQLite database
 logs/
 *.log
+*.db
+*.db-journal
 
-# Editors and OS
-.idea/
+# Editors, OS files and local tool state
 .vscode/
+.idea/
 *.swp
-*.swo
-*~
 .DS_Store
 Thumbs.db
-
-# Claude Code local overrides
+.codex/
 .claude/settings.local.json

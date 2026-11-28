@@ -1,24 +1,23 @@
 #!/usr/bin/env bash
 #
-# Build and run the bot. Ctrl+C stops it.
+# Build and run the bot in the foreground. Press Ctrl+C to stop it.
 #
-# Run from anywhere -- it cds to the repo first, because the bot reads
-# config.env from the working directory and DATA_DIR defaults to it too.
+# Works from any directory: it changes to the repo first, because the bot reads
+# .env and writes its log and database relative to the working directory.
 #
 set -euo pipefail
 
 cd "$(dirname "$(readlink -f "$0")")"
 
-if [[ ! -f config.env ]]; then
-    echo "start.sh: config.env not found in $(pwd)" >&2
-    echo "  cp config.env.example config.env   and fill it in" >&2
+if [[ ! -f .env ]]; then
+    echo "start.sh: .env not found in $(pwd)" >&2
+    echo "  cp .env.example .env   and fill it in" >&2
     exit 1
 fi
 
-# Binaries go under bin/ so a build can never collide with a directory of the
+# Binaries go under bin/ so the build cannot collide with a directory of the
 # same name, and the repo root stays clean.
-go build -o bin/nzbget-bot ./cmd/nzbget-bot
+go build -o bin/nzbgetbot ./cmd/nzbgetbot
 
-# exec, so Ctrl+C goes straight to the bot: it traps SIGINT and shuts its
-# database and Telegram session down on the way out.
-exec ./bin/nzbget-bot
+# exec, so Ctrl+C goes straight to the bot and it can shut down cleanly.
+exec ./bin/nzbgetbot

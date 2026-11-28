@@ -8,14 +8,14 @@ import (
 )
 
 // TestLiveNZBGet exercises the read-only calls against a real server. It is
-// skipped unless NZBGET_BASE is set, so the normal test run stays offline.
+// skipped unless NZBGET_URL is set, so the normal test run stays offline.
 //
 // Nothing here mutates the queue: append and editqueue are deliberately left
 // out so running this against a production instance is harmless.
 func TestLiveNZBGet(t *testing.T) {
-	base := os.Getenv("NZBGET_BASE")
+	base := os.Getenv("NZBGET_URL")
 	if base == "" {
-		t.Skip("NZBGET_BASE not set")
+		t.Skip("NZBGET_URL not set")
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

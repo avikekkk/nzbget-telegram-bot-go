@@ -1,102 +1,88 @@
-# nzbget-usenet-bot-go
+# NZBGet Bot
 
-Telegram bot for NZBGet + NZBHydra search/grab/status workflows.
+A Telegram bot for NZBGet. It searches Usenet through NZBHydra2, adds NZBs to NZBGet, and shows
+the download queue as it moves.
 
-## Features
-- `/search` with optional sorting (`--mx` / `--mn`) and pagination buttons.
-- `/grab` to add NZBs from IDs or replied `.nzb` file.
-- `/status` with live task stats, ETA, health, and quick `/cancel <id>`.
-- `/server` for bot/server stats.
+You can add downloads from search results or by sending the bot a `.nzb` file. Everyone who adds
+something can follow and cancel their own downloads. The owner can see and clear everything.
 
-## Requirements
-- Go 1.24+
-- Telegram Bot Token + API credentials (API_ID/API_HASH)
-- Running NZBGet instance (with XML-RPC enabled)
-- Optional NZBHydra internal API setup
+## What you need
 
-The bot talks MTProto through [gotd](https://github.com/gotd/td), so it needs
-`API_ID`/`API_HASH` as well as the bot token. SQLite is the pure-Go
-`modernc.org/sqlite`, so there is nothing to link against and no cgo.
+- Go 1.26 or newer
+- Telegram API ID and API hash from https://my.telegram.org/apps
+- A bot token from BotFather
+- NZBGet, with its XML-RPC API reachable from the machine that runs the bot
+- Optional: NZBHydra2, for `/search` and for `/grab` with IDs
 
-## Installation
-1. Clone repo.
-2. Create/edit `config.env` (or copy from `config.env.example`).
-3. Build:
+## Setup
+
+Copy the example file and fill it in:
 
 ```bash
-go build -o bin/nzbget-bot ./cmd/nzbget-bot
+cp .env.example .env
 ```
 
-`./start.sh` does this for you before launching.
-
-## Configuration (`config.env`)
-Required:
-- `API_ID`
-- `API_HASH`
-- `BOT_TOKEN`
-- `ADMINS` (JSON list of user IDs)
-- `AUTH_CHATS` (JSON list of chat IDs)
-- `NZBGET_BASE` (NZBGet XML-RPC URL)
-
-Optional:
-- `DOWNLOADER_NAME` (default: `NZBGet`)
-- `SEARCH_RESULTS_PER_PAGE` (default: `5`)
-- `AUTOREDACT` (default: `0` = off). Auto-redact search results after N seconds
-- `DATA_DIR` (default: working directory). Where `logs/nzbgetbot.log`, `bot.db` and `session.json` are written
-- `NZBHYDRA_API`
-- `NZBHYDRA_API_URL`
-- `NZBHYDRA_URL`
-
-Example:
 ```env
-AUTH_CHATS=[-1001234567890]
-ADMINS=[123456789]
-API_ID="12345678"
-API_HASH="your_api_hash_here"
-BOT_TOKEN="123456789:your_bot_token_here"
-NZBGET_BASE="https://user:password@example.com/xmlrpc"
-NZBHYDRA_API="your_nzbhydra_api_key"
-NZBHYDRA_API_URL="https://user:password@example.com/api"
-NZBHYDRA_URL="https://example.com/getnzb/api/{guid}?apikey={api_key}"
-DOWNLOADER_NAME="NZBGet"
-SEARCH_RESULTS_PER_PAGE="5"
-# Auto-redact search results after N seconds. 0 disables.
-AUTOREDACT="0"
+TELEGRAM_API_ID=123456
+TELEGRAM_API_HASH=your_api_hash_here
+TELEGRAM_BOT_TOKEN=your_bot_token_here
+OWNER_ID=123456789
+AUTHORIZED_CHAT_IDS=-1001234567890
+
+NZBGET_URL=https://user:password@nzbget.example.com/xmlrpc
 ```
+
+- These are required: `TELEGRAM_API_ID`, `TELEGRAM_API_HASH`, `TELEGRAM_BOT_TOKEN`, `OWNER_ID`
+  and `NZBGET_URL`. Everything else has a default. `.env.example` lists every setting.
+- `AUTHORIZED_CHAT_IDS` is optional. It is a comma-separated list of user or group IDs that may
+  use the bot. Group IDs look like `-1001234567890`.
+- `NZBGET_URL` is NZBGet's XML-RPC address, with the NZBGet login in it.
+- `DATABASE_PATH` (default `nzbgetbot.db`) stores users added with `/auth` and who started each
+  download. Both are kept after a restart.
+- Logs are written to the console and to `logs/nzbgetbot.log`. The log file starts fresh on each
+  run.
 
 ## Run
-```bash
-./start.sh    # builds, then runs in the foreground. Ctrl+C stops it.
-```
-`start.sh` can be run from any directory; it cds to the repo first, since the
-bot reads `config.env` from the working directory.
 
-Any setting can be overridden for a single run without editing `config.env` —
-the environment wins over the file:
 ```bash
-BOT_TOKEN="123:abc" DATA_DIR=/tmp/bot-test ./start.sh
+./start.sh
 ```
 
-To launch directly instead:
+This builds `bin/nzbgetbot` and runs it. Press Ctrl+C to stop.
+
+To build and run it yourself:
+
 ```bash
-go run ./cmd/nzbget-bot
+go build -o bin/nzbgetbot ./cmd/nzbgetbot
+./bin/nzbgetbot
 ```
+
+The bot checks that it can reach NZBGet before it connects to Telegram, and stops if it can't.
+It logs in with its token on every start and does not save a session file.
 
 ## Commands
-- `/help` - Show command list
-- `/search <query> [--mx|--mn]` - Search NZBs
-- `/grab <encrypted-id(s)>` - Add NZB(s)
-- `/status` - Live NZBGet queue status
-- `/cancel <gid>` - Cancel task(s)
-- `/server` - Bot + system stats
-- `/logs` - Send bot logs (admin only)
-- `/clear` - Wipe NZBGet queue + history (admin only)
-- `/auth` - Authorize chat/user (admin only)
-- `/unauth` - Remove authorization (admin only)
 
-### BotFather command menu
+| Command | What it does |
+|---|---|
+| `/start`, `/help` | Show the list of commands |
+| `/search <query> [--mx\|--mn]` | Search NZBHydra2. Newest first; `--mx` shows the largest first, `--mn` the smallest |
+| `/grab <id> [id...]` | Add NZBs by the IDs shown under search results |
+| `/grab` as a reply to a `.nzb` file | Add that file |
+| `/status` | Show the download queue. Updates every 10 seconds |
+| `/cancel <id> [id...]` | Cancel downloads, using the IDs from `/status` |
+| `/server` | Show NZBGet's stats and the server's uptime, disk, CPU and RAM |
+| `/logs` | Owner only. Send the current log file |
+| `/clear` | Owner only. Delete everything in NZBGet's queue and history, after you confirm |
+| `/auth [id]`, `/unauth [id]` | Owner only. Allow or remove a user or chat |
 
-To populate the command menu in Telegram clients, send `/setcommands` to [@BotFather](https://t.me/BotFather), pick the bot, and paste:
+- The sort flags must be the last word of `/search`.
+- Search results come with `PREV`, `NEXT`, `URL` and `CLOSE` buttons. `URL` opens the full list
+  on a Telegraph page. Only the person who searched can use the buttons.
+- You can only cancel downloads you started. The owner can cancel any of them.
+- `/auth` and `/unauth` work on the user you reply to, an ID you type, or the current chat.
+
+To set the `/` command menu, send `/setcommands` to [@BotFather](https://t.me/BotFather) and
+paste:
 
 ```text
 help - Show the bot commands
@@ -111,22 +97,53 @@ auth - [id] authorize a user or chat (admin only)
 unauth - [id] remove authorization (admin only)
 ```
 
-The admin commands are listed for completeness; non-admins are rejected either way. To keep them out of the public menu, set the shorter list for the "All private chats" scope and the full list for your own chat only.
+## Who can use the bot
 
-## Data files
-The bot writes `logs/nzbgetbot.log`, `bot.db` (SQLite) and `session.json` to `DATA_DIR`, which defaults
-to the working directory it was started from — the same place `config.env` is
-read from. Set `DATA_DIR` to keep them somewhere fixed regardless of where the
-bot is launched.
+- The owner (`OWNER_ID`).
+- Any user or chat in `AUTHORIZED_CHAT_IDS`.
+- Any user or chat the owner adds with `/auth`.
 
-`bot.db` stores chats authorized with `/auth` so they survive a restart. IDs
-listed in `AUTH_CHATS` are seeded from `config.env` on every start, so
-`/unauth` on one of those only lasts until the next restart — remove it from
-`config.env` to make that permanent.
+Everyone else gets `Unauthorized`. IDs in `.env` cannot be removed with `/unauth`; edit `.env`
+instead.
 
-`session.json` holds the MTProto login and is created on first start; the old
-Pyrogram `bot.session` is not read and can be deleted.
+## NZB search (NZBHydra2)
 
-## Notes
-- Restart bot after changing `config.env`.
-- Keep `config.env` out of git (contains secrets).
+`/search` and `/grab` with IDs need NZBHydra2. Hydra hands the NZB to NZBGet through the NZBGet
+downloader you set up in Hydra.
+
+```env
+NZBHYDRA_API_KEY=your_nzbhydra_api_key
+# Hydra's API address, with the Hydra login in it
+NZBHYDRA_API_URL=https://user:password@hydra.example.com/api
+# Where one NZB is fetched from. The bot fills in {guid} and {api_key}
+NZBHYDRA_GETNZB_URL=https://hydra.example.com/getnzb/api/{guid}?apikey={api_key}
+# The downloader name exactly as it appears in Hydra (Config -> Downloaders)
+NZBHYDRA_DOWNLOADER_NAME=NZBGet
+SEARCH_RESULTS_PER_PAGE=5
+# Hide search results after this many seconds. 0 means only when you press CLOSE
+SEARCH_REDACT_SECONDS=0
+```
+
+## Tests
+
+```bash
+go test ./...
+```
+
+Most tests use fake servers, so they need no accounts. A few run against a real NZBGet and
+NZBHydra2 when `NZBGET_URL` and `NZBHYDRA_API_URL` are set, and are skipped otherwise.
+
+## Project layout
+
+- `cmd/nzbgetbot/main.go`: starts the bot, sets up logging, handles Ctrl+C.
+- `internal/config`: reads and checks `.env`.
+- `internal/bot/bot.go`: Telegram setup, command routing, access checks.
+- `internal/bot/search.go`: `/search` and its result pages.
+- `internal/bot/nzb.go`: `/grab`, `/status` and `/cancel`.
+- `internal/bot/clear.go`: `/clear`.
+- `internal/bot/admin.go`: `/server`, `/logs`, `/auth`, `/unauth`, help text.
+- `internal/nzbget`, `internal/xmlrpc`: NZBGet client.
+- `internal/indexers`: NZBHydra2 client.
+- `internal/telegraph`: publishes the full search results to Telegraph.
+- `internal/store`: SQLite storage for access and download owners.
+- `docs/NZBGET_API.md`: NZBGet's API reference.

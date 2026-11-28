@@ -9,9 +9,9 @@ import (
 	"github.com/gotd/td/telegram/message/html"
 	"github.com/gotd/td/telegram/message/styling"
 
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/config"
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/indexers"
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/nzbget"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/config"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/indexers"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/nzbget"
 )
 
 // mustParseHTML runs a message through the same parser the send path uses.
@@ -105,7 +105,7 @@ func TestStatusMessagesParse(t *testing.T) {
 }
 
 func TestSearchAndClearPagesParse(t *testing.T) {
-	b := &Bot{cfg: &config.Config{SearchResultsPerPage: 2}}
+	b := &Bot{cfg: &config.Bot{SearchResultsPerPage: 2}}
 
 	search := &searchSession{
 		query: `tricky <query> & "quotes"`,
@@ -171,7 +171,7 @@ func TestEscapedContentParse(t *testing.T) {
 	mustParseHTML(t, "hostile mention", mention(7, hostile))
 	mustParseHTML(t, "hostile added list", addedText([]string{hostile}, 7, hostile))
 
-	b := &Bot{cfg: &config.Config{SearchResultsPerPage: 5}}
+	b := &Bot{cfg: &config.Bot{SearchResultsPerPage: 5}}
 	text, _, _ := b.searchPageText(&searchSession{
 		query:   hostile,
 		results: []indexers.Result{{Title: hostile, GUID: "x==", SizeText: "1.0 GB", Age: "1 Days"}},
