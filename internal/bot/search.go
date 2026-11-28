@@ -449,7 +449,7 @@ func (b *Bot) searchPageText(session *searchSession, page int) (string, int, int
 }
 
 func (b *Bot) searchMarkup(token string, session *searchSession, page, totalPages int) tg.ReplyMarkupClass {
-	var nav []tg.KeyboardButtonClass
+	var nav []tg.KeyboardInlineButton
 	if page > 0 {
 		nav = append(nav, markup.Callback("PREV", []byte(fmt.Sprintf("srch:%s:%d", token, page-1))))
 	}
@@ -458,11 +458,11 @@ func (b *Bot) searchMarkup(token string, session *searchSession, page, totalPage
 		nav = append(nav, markup.Callback("NEXT", []byte(fmt.Sprintf("srch:%s:%d", token, page+1))))
 	}
 
-	rows := []tg.KeyboardButtonRow{markup.Row(nav...)}
+	rows := []tg.KeyboardInlineButtonRow{markup.InlineButtonRow(nav...)}
 	if url := session.telegraphURLValue(); url != "" {
-		rows = append(rows, markup.Row(markup.URL("URL", url)))
+		rows = append(rows, markup.InlineButtonRow(markup.URL("URL", url)))
 	}
-	rows = append(rows, markup.Row(markup.Callback("CLOSE", []byte("srchc:"+token))))
+	rows = append(rows, markup.InlineButtonRow(markup.Callback("CLOSE", []byte("srchc:"+token))))
 	return markup.InlineKeyboard(rows...)
 }
 

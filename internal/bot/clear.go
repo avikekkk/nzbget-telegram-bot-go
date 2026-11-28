@@ -130,7 +130,7 @@ func (b *Bot) clearPageText(session *clearSession, page int) (string, int, int) 
 }
 
 func (b *Bot) clearMarkup(token string, page, totalPages int) tg.ReplyMarkupClass {
-	var nav []tg.KeyboardButtonClass
+	var nav []tg.KeyboardInlineButton
 	if page > 0 {
 		nav = append(nav, markup.Callback("PREV", []byte(fmt.Sprintf("clrpg:%s:%d", token, page-1))))
 	}
@@ -140,8 +140,8 @@ func (b *Bot) clearMarkup(token string, page, totalPages int) tg.ReplyMarkupClas
 	}
 
 	return markup.InlineKeyboard(
-		markup.Row(nav...),
-		markup.Row(
+		markup.InlineButtonRow(nav...),
+		markup.InlineButtonRow(
 			markup.Callback("CONFIRM", []byte("clear:confirm:"+token)),
 			markup.Callback("CANCEL", []byte("clear:cancel:"+token)),
 		),
