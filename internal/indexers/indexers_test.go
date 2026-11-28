@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/config"
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/crypt"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/config"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/crypt"
 )
 
 const newznabFeedXML = `<?xml version="1.0" encoding="UTF-8"?>
@@ -188,9 +188,9 @@ func TestAddInternalPostsSearchResult(t *testing.T) {
 }
 
 func TestDownloadURL(t *testing.T) {
-	set := New(&config.Config{
-		NZBHydraAPI: "key123",
-		NZBHydraURL: "https://example.invalid/getnzb/api/{guid}?apikey={api_key}",
+	set := New(&config.Bot{
+		NZBHydraAPIKey:    "key123",
+		NZBHydraGetNZBURL: "https://example.invalid/getnzb/api/{guid}?apikey={api_key}",
 	})
 	indexer, ok := set.Get("nzbhydra")
 	if !ok {

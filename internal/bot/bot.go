@@ -17,16 +17,16 @@ import (
 	"github.com/gotd/td/telegram/uploader"
 	"github.com/gotd/td/tg"
 
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/config"
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/indexers"
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/nzbget"
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/store"
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/telegraph"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/config"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/indexers"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/nzbget"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/store"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/telegraph"
 )
 
 // Bot holds everything the handlers need.
 type Bot struct {
-	cfg   *config.Config
+	cfg   *config.Bot
 	log   *slog.Logger
 	store *store.Store
 	nzb   *nzbget.Client
@@ -74,7 +74,7 @@ type Bot struct {
 }
 
 // New builds a bot from configuration and its backing services.
-func New(cfg *config.Config, logger *slog.Logger, db *store.Store, nzb *nzbget.Client) *Bot {
+func New(cfg *config.Bot, logger *slog.Logger, db *store.Store, nzb *nzbget.Client) *Bot {
 	b := &Bot{
 		cfg:       cfg,
 		log:       logger,
@@ -88,7 +88,7 @@ func New(cfg *config.Config, logger *slog.Logger, db *store.Store, nzb *nzbget.C
 		clears:    map[string]*clearSession{},
 		ready:     make(chan struct{}),
 	}
-	for _, chatID := range cfg.AuthChats {
+	for _, chatID := range cfg.AuthorizedChatIDs {
 		b.authChats[chatID] = true
 	}
 	return b
@@ -136,10 +136,12 @@ func (b *Bot) Run(ctx context.Context) error {
 	// commands measured 2.5s, 12s and 22.3s late while the handlers served them
 	// in about a second. Bots are pushed everything that concerns them and hold
 	// no update state to recover, so there is no gap to manage.
-	client := telegram.NewClient(b.cfg.APIID, b.cfg.APIHash, telegram.Options{
-		SessionStorage: &session.FileStorage{Path: b.cfg.SessionFile},
-		UpdateHandler:  updateLogger{next: dispatcher, bot: b},
-		Middlewares:    []telegram.Middleware{floodWaiter(b.log)},
+	client := telegram.NewClient(b.cfg.TelegramAPIID, b.cfg.TelegramAPIHash, telegram.Options{
+		UpdateHandler: updateLogger{next: dispatcher, bot: b},
+		Middlewares:   []telegram.Middleware{floodWaiter(b.log)},
+		// Bots re-authenticate from their token on every start, so an
+		// in-memory session is enough and leaves no session file behind.
+		SessionStorage: &session.StorageMemory{},
 	})
 
 	b.api = client.API()
@@ -154,7 +156,7 @@ func (b *Bot) Run(ctx context.Context) error {
 	defer disconnect()
 
 	return client.Run(connCtx, func(connCtx context.Context) error {
-		if _, err := client.Auth().Bot(connCtx, b.cfg.BotToken); err != nil {
+		if _, err := client.Auth().Bot(connCtx, b.cfg.TelegramBotToken); err != nil {
 			return fmt.Errorf("bot authorization: %w", err)
 		}
 
@@ -341,13 +343,13 @@ func (b *Bot) onMessage(e tg.Entities, upd message.AnswerableMessageUpdate) {
 		return
 	}
 
-	handler, sudoOnly, known := b.route(command)
+	handler, ownerOnly, known := b.route(command)
 	if !known {
 		return
 	}
 	allowed := b.isAuthorized(c.chatID, c.userID)
-	if sudoOnly {
-		allowed = b.isAdmin(c.userID)
+	if ownerOnly {
+		allowed = b.isOwner(c.userID)
 	}
 	if !allowed {
 		b.log.Warn("Unauthorized command rejected", "command", command, "chat_id", c.chatID, "user_id", c.userID)
@@ -381,10 +383,10 @@ func (b *Bot) onMessage(e tg.Entities, upd message.AnswerableMessageUpdate) {
 
 type handlerFunc func(*Ctx) error
 
-// route maps a command to its handler and whether it is admin-only.
+// route maps a command to its handler and whether it is owner-only.
 func (b *Bot) route(command string) (handlerFunc, bool, bool) {
 	switch command {
-	case "help":
+	case "start", "help":
 		return b.handleHelp, false, true
 	case "grab":
 		return b.handleGrab, false, true
@@ -435,17 +437,12 @@ func (b *Bot) parseCommand(text string) (command, args string, ok bool) {
 	return strings.ToLower(head), strings.TrimSpace(rest), true
 }
 
-func (b *Bot) isAdmin(userID int64) bool {
-	for _, admin := range b.cfg.Admins {
-		if admin == userID {
-			return true
-		}
-	}
-	return false
+func (b *Bot) isOwner(userID int64) bool {
+	return userID == b.cfg.OwnerID
 }
 
 func (b *Bot) isAuthorized(chatID, userID int64) bool {
-	if b.isAdmin(userID) {
+	if b.isOwner(userID) {
 		return true
 	}
 	b.mu.Lock()
@@ -461,7 +458,7 @@ func (b *Bot) recoverPanic(what string) {
 	}
 }
 
-// chatID renders a peer the way the Python bot did, so the IDs in config.env
+// chatID renders a peer the way the Python bot did, so the IDs in .env
 // and in the database keep working: users as-is, basic groups negated, and
 // supergroups/channels offset below -1000000000000.
 func chatID(p tg.PeerClass) int64 {

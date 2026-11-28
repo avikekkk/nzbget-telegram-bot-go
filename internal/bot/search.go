@@ -14,8 +14,8 @@ import (
 	"github.com/gotd/td/telegram/message/markup"
 	"github.com/gotd/td/tg"
 
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/indexers"
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/telegraph"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/indexers"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/telegraph"
 )
 
 const (
@@ -294,9 +294,9 @@ func (b *Bot) blankPage(ctx context.Context, client *telegraph.Client, path stri
 	}
 }
 
-// scheduleAutoRedact wipes the results after AUTOREDACT seconds, if set.
+// scheduleAutoRedact wipes the results after SEARCH_REDACT_SECONDS, if set.
 func (b *Bot) scheduleAutoRedact(token string, target tg.InputPeerClass, msgID int) {
-	if b.cfg.AutoRedact <= 0 {
+	if b.cfg.SearchRedact <= 0 {
 		return
 	}
 
@@ -324,7 +324,7 @@ func (b *Bot) scheduleAutoRedact(token string, target tg.InputPeerClass, msgID i
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(time.Duration(b.cfg.AutoRedact) * time.Second):
+		case <-time.After(b.cfg.SearchRedact):
 		}
 
 		expired := b.takeSearch(token)

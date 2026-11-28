@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/xmlrpc"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/xmlrpc"
 )
 
 // Client talks to one NZBGet instance.

@@ -18,9 +18,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/config"
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/crypt"
-	"github.com/avikekkk/nzbget-usenet-bot-go/internal/util"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/config"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/crypt"
+	"github.com/avikekkk/nzbget-telegram-bot-go/internal/util"
 )
 
 const userAgent = "Mozilla/5.0 (Linux; Android 11; M2101K7BI) AppleWebKit/537.36 " +
@@ -54,15 +54,15 @@ type Set struct {
 }
 
 // New builds the indexer set from configuration.
-func New(cfg *config.Config) *Set {
+func New(cfg *config.Bot) *Set {
 	jar, _ := cookiejar.New(nil) // New never fails with nil options.
 	return &Set{
 		byKey: map[string]Indexer{
 			"nzbhydra": {
 				Key:      "nzbhydra",
-				API:      cfg.NZBHydraAPI,
+				API:      cfg.NZBHydraAPIKey,
 				APIURL:   cfg.NZBHydraAPIURL,
-				URL:      cfg.NZBHydraURL,
+				URL:      cfg.NZBHydraGetNZBURL,
 				Internal: true,
 				DelLimit: true,
 			},

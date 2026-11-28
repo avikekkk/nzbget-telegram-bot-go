@@ -1,9 +1,10 @@
-module github.com/avikekkk/nzbget-usenet-bot-go
+module github.com/avikekkk/nzbget-telegram-bot-go
 
 go 1.26.5
 
 require (
 	github.com/gotd/td v0.166.1
+	github.com/joho/godotenv v1.5.1
 	github.com/shirou/gopsutil/v4 v4.26.10
 	modernc.org/sqlite v1.63.0
 )

@@ -73,7 +73,7 @@ func (s *Store) RemoveAuthChat(chatID int64) error {
 // LoadTasks returns the NZBID to owner mapping.
 //
 // Ownership has to survive a restart: /cancel checks it, so holding it only in
-// memory left every download unowned and cancellable by admins alone.
+// memory left every download unowned and cancellable by the owner alone.
 func (s *Store) LoadTasks() (map[int64]int64, error) {
 	rows, err := s.db.Query("SELECT nzb_id, user_id FROM tasks")
 	if err != nil {
